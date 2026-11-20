@@ -73,9 +73,10 @@ Skalering er satt til:
 
 - minimum 0 replikaer for å redusere tomgangskostnad;
 - maksimum 3 replikaer;
-- HTTP-basert skalering ved økende samtidighet.
+- HTTP-basert skalering ved økende samtidighet;
+- 35 minutter uten forespørsler før siste replika stoppes.
 
-Konsekvensen av minimum 0 er at første forespørsel etter inaktivitet kan få kaldstart. Liveness-proben bruker `/api/health/live` og tester bare om prosessen lever. Readiness og den detaljerte helsemodellen er egne endepunkter, slik at feil hos PostgreSQL eller OpenAI ikke automatisk fører til unødvendig omstart av en ellers frisk container.
+Konsekvensen av minimum 0 er at første forespørsel etter inaktivitet kan få kaldstart. Prosjektjobber fortsetter i webprosessen etter at forespørselen er besvart, og lengste arbeidsflytfrist er 30 minutter. Ventetiden på 35 minutter hindrer at en slik jobb avbrytes fordi brukeren lukker fanen. Blir en jobb likevel avbrutt, legger den planlagte workeren den tilbake i køen etter 15 minutter uten livstegn. Liveness-proben bruker `/api/health/live` og tester bare om prosessen lever. Readiness og den detaljerte helsemodellen er egne endepunkter, slik at feil hos PostgreSQL eller OpenAI ikke automatisk fører til unødvendig omstart av en ellers frisk container.
 
 `anbud-postgrest` er en separat Container App i samme managed environment. Den har kun intern ingress og er derfor ikke tilgjengelig direkte fra Internett. Den bevarer applikasjonens eksisterende PostgREST/RPC-kontrakt samtidig som databasen ligger i Azure. Den skalerer fra 0 til maksimalt 1 replika og bruker en liten databasepool for å beskytte den valgte PostgreSQL-størrelsen.
 

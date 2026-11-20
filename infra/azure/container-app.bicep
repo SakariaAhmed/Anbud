@@ -179,9 +179,13 @@ param projectJobWorkerReplicaTimeout int = 2100
 @description('Whether the web application exposes public ingress.')
 param externalIngressEnabled bool = true
 
-@description('Minimum active replicas.')
+@description('Minimum active web replicas. Zero lets the web app stop when it receives no requests.')
 @minValue(0)
-param minReplicas int = 1
+param minReplicas int = 0
+
+@description('Seconds without requests before the last web replica stops. Jobs accepted by a request keep running in the web process after the response, so this must exceed the longest workflow deadline (30 minutes).')
+@minValue(1800)
+param webScaleToZeroCooldownSeconds int = 2100
 
 @description('Maximum active replicas.')
 @minValue(1)
@@ -237,7 +241,7 @@ resource environment 'Microsoft.App/managedEnvironments@2024-03-01' = {
   }
 }
 
-resource app 'Microsoft.App/containerApps@2024-03-01' = {
+resource app 'Microsoft.App/containerApps@2025-01-01' = {
   name: appName
   location: location
   tags: union(commonTags, {
@@ -507,6 +511,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
       scale: {
         minReplicas: minReplicas
         maxReplicas: maxReplicas
+        cooldownPeriod: webScaleToZeroCooldownSeconds
         rules: [
           {
             name: 'http-scale'
